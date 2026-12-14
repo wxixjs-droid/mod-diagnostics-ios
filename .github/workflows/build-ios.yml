@@ -1,4 +1,4 @@
-name: Build Diagnostics for iPhone
+name: Build iPhone test mod
 on:
   workflow_dispatch:
 permissions:
@@ -14,16 +14,25 @@ jobs:
           xcodebuild -project Diagnostics.xcodeproj -target Diagnostics \
             -configuration Release -sdk iphoneos \
             CODE_SIGNING_ALLOWED=NO CONFIGURATION_BUILD_DIR="$RUNNER_TEMP/diagnostics-build" build
+      - name: Compile the independent mod library
+        run: |
+          sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O \
+            -target arm64-apple-ios15.0 -sdk "$sdk" -module-name OwnMod \
+            -emit-library -o "$RUNNER_TEMP/OwnMod.dylib" Diagnostics.swift ModCore.swift
+          xcrun nm -gU "$RUNNER_TEMP/OwnMod.dylib" | grep ' _StartOwnMod$'
       - name: Package unsigned IPA
         run: |
           staging="$(mktemp -d)"
           mkdir "$staging/Payload"
           ditto "$RUNNER_TEMP/diagnostics-build/Diagnostics.app" "$staging/Payload/Diagnostics.app"
           cd "$staging"
-          zip -qr "$RUNNER_TEMP/Diagnostics-unsigned.ipa" Payload
-          unzip -tq "$RUNNER_TEMP/Diagnostics-unsigned.ipa"
+          zip -qr "$RUNNER_TEMP/OwnMod-Test-unsigned.ipa" Payload
+          unzip -tq "$RUNNER_TEMP/OwnMod-Test-unsigned.ipa"
       - uses: actions/upload-artifact@v4
         with:
-          name: Diagnostics-unsigned
-          path: ${{ runner.temp }}/Diagnostics-unsigned.ipa
+          name: OwnMod-build
+          path: |
+            ${{ runner.temp }}/OwnMod-Test-unsigned.ipa
+            ${{ runner.temp }}/OwnMod.dylib
           if-no-files-found: error

@@ -18,7 +18,7 @@
         };
         AA0000000000000000000002 = {
             isa = PBXGroup;
-            children = (AA0000000000000000000005, AA0000000000000000000006, AA0000000000000000000007, AA0000000000000000000003);
+            children = (AA0000000000000000000005, AA0000000000000000000006, AA0000000000000000000007, AA000000000000000000000C, AA0000000000000000000003);
             sourceTree = "<group>";
         };
         AA0000000000000000000003 = {
@@ -45,11 +45,13 @@
         AA0000000000000000000009 = {
             isa = PBXSourcesBuildPhase;
             buildActionMask = 2147483647;
-            files = (AA000000000000000000000A, AA000000000000000000000B);
+            files = (AA000000000000000000000A, AA000000000000000000000B, AA000000000000000000000D);
             runOnlyForDeploymentPostprocessing = 0;
         };
         AA000000000000000000000A = { isa = PBXBuildFile; fileRef = AA0000000000000000000005; };
         AA000000000000000000000B = { isa = PBXBuildFile; fileRef = AA0000000000000000000006; };
+        AA000000000000000000000C = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModCore.swift; sourceTree = "<group>"; };
+        AA000000000000000000000D = { isa = PBXBuildFile; fileRef = AA000000000000000000000C; };
         AA0000000000000000000011 = {
             isa = XCConfigurationList;
             buildConfigurations = (AA0000000000000000000021, AA0000000000000000000022);

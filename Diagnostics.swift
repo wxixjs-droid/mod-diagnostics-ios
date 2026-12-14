@@ -7,6 +7,7 @@ import FoundationNetworking
 public final class ModDiagnostics {
     public enum Event: String, Encodable {
         case started, settingsOpened, tabBarReady, tabBarUnavailable, manualTest
+        case styleChanged, styleRestored
     }
 
     public enum SendError: Error {

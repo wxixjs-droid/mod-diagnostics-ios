@@ -1,81 +1,55 @@
 import SwiftUI
+import UIKit
 
 @main
-@MainActor
-struct DiagnosticsApp: App {
-    private let diagnostics = ModDiagnostics(version: "0.1.0")
-
+struct TestModApp: App {
     var body: some Scene {
         WindowGroup {
-            ReportScreen(diagnostics: diagnostics)
+            TestTabs()
+                .ignoresSafeArea()
+                .onAppear { StartOwnMod() }
         }
     }
 }
 
-@MainActor
-private struct ReportScreen: View {
-    let diagnostics: ModDiagnostics
-    @State private var address = "http://192.168.1.101:18766/report"
-    @State private var key = ""
-    @State private var status = ""
-    @State private var isSending = false
-    @State private var didOpen = false
-
-    var body: some View {
-        NavigationView {
-            Form {
-                Section("Приёмник на ПК") {
-                    TextField("Адрес приёмника", text: $address)
-                        .keyboardType(.URL)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                    SecureField("Ключ из access-key.txt", text: $key)
-                        .textInputAutocapitalization(.never)
-                        .autocorrectionDisabled()
-                }
-                Section {
-                    Button(isSending ? "Отправляю…" : "Отправить тестовый отчёт") {
-                        send()
-                    }
-                    .disabled(isSending || key.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                    if !status.isEmpty {
-                        Text(status)
-                    }
-                }
-            }
-            .disabled(isSending)
-            .navigationTitle("Диагностика")
-        }
-        .navigationViewStyle(.stack)
-        .onAppear {
-            guard !didOpen else { return }
-            didOpen = true
-            diagnostics.record(.started)
-            diagnostics.record(.settingsOpened)
-        }
+private struct TestTabs: UIViewControllerRepresentable {
+    func makeUIViewController(context: Context) -> UITabBarController {
+        let tabs = UITabBarController()
+        tabs.viewControllers = [
+            makeTab("Панель", icon: "rectangle.bottomthird.inset.filled", text: "Проверь цвет, углы и возврат стандартной панели."),
+            makeTab("Переходы", icon: "arrow.left.arrow.right", text: "Переключай вкладки и проверь, сохраняется ли выбранный стиль."),
+            makeTab("Отчёты", icon: "doc.text", text: "В меню мода можно отправить журнал на свой ПК.")
+        ]
+        return tabs
     }
 
-    private func send() {
-        guard let receiver = URL(string: address.trimmingCharacters(in: .whitespacesAndNewlines)) else {
-            status = "Проверь адрес приёмника."
-            return
+    func updateUIViewController(_ controller: UITabBarController, context: Context) {}
+
+    private func makeTab(_ name: String, icon: String, text: String) -> UIViewController {
+        let screen = UIHostingController(rootView: TestScreen(title: name, text: text))
+        screen.tabBarItem = UITabBarItem(title: name, image: UIImage(systemName: icon), tag: 0)
+        return screen
+    }
+}
+
+private struct TestScreen: View {
+    let title: String
+    let text: String
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 18) {
+            Text(title).font(.largeTitle.bold()).accessibilityAddTraits(.isHeader)
+            Text(text).foregroundStyle(.secondary)
+            Button("Открыть меню мода") { ModCore.shared.openMenu() }
+                .buttonStyle(.borderedProminent)
+            Text("Можно также удерживать экран тремя пальцами.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Spacer()
         }
-        let accessKey = key.trimmingCharacters(in: .whitespacesAndNewlines)
-        isSending = true
-        status = ""
-        diagnostics.record(.manualTest)
-        Task {
-            defer { isSending = false }
-            do {
-                try await diagnostics.send(to: receiver, accessKey: accessKey)
-                status = "Отчёт сохранён на компьютере."
-            } catch ModDiagnostics.SendError.invalidReceiver {
-                status = "Проверь адрес. Он должен заканчиваться на /report."
-            } catch ModDiagnostics.SendError.receiverRejected(let code) {
-                status = code == 403 ? "Приёмник отклонил ключ. Проверь его." : "Ошибка приёмника (\(code))."
-            } catch {
-                status = "Не удалось отправить отчёт. Проверь сеть, доступ к локальной сети и приёмник."
-            }
-        }
+        .padding(28)
+        .padding(.top, 44)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(uiColor: .systemGroupedBackground))
     }
 }
