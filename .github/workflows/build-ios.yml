@@ -17,9 +17,11 @@ jobs:
       - name: Compile the independent mod library
         run: |
           sdk="$(xcrun --sdk iphoneos --show-sdk-path)"
+          xcrun --sdk iphoneos clang -target arm64-apple-ios15.0 -isysroot "$sdk" \
+            -c ModEntry.c -o "$RUNNER_TEMP/ModEntry.o"
           xcrun --sdk iphoneos swiftc -swift-version 5 -parse-as-library -O \
             -target arm64-apple-ios15.0 -sdk "$sdk" -module-name OwnMod \
-            -emit-library -o "$RUNNER_TEMP/OwnMod.dylib" Diagnostics.swift ModCore.swift
+            -emit-library -o "$RUNNER_TEMP/OwnMod.dylib" Diagnostics.swift ModCore.swift "$RUNNER_TEMP/ModEntry.o"
           xcrun nm -gU "$RUNNER_TEMP/OwnMod.dylib" | grep ' _StartOwnMod$'
       - name: Package unsigned IPA
         run: |
